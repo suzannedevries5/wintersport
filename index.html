@@ -59,8 +59,10 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 .cat{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:14px}
 .cat:first-child{margin-top:0}
 .cat .add{min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;line-height:1;border-color:var(--line);color:var(--sky)}
-.mv{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--muted);font-size:18px}
-.mv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.grip{flex:none;min-width:44px;min-height:44px;padding:0;border:0;color:var(--muted);font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ln.blank .grip{visibility:hidden}
+.ln.dragging{background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.25);border-radius:10px;position:relative;z-index:2}
+body.dragging{user-select:none;-webkit-user-select:none}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tools button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;max-width:calc(100% - 32px);text-align:center;z-index:5}
@@ -104,7 +106,7 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
       <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
       <div class="bar"><div id="lBar" style="width:0"></div></div>
       <div class="lines" id="lines"><p class="note">Laden…</p></div>
-      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="delList">Deze lijst verwijderen</button></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="newCat" hidden>+ Nieuwe afdeling</button><button id="delList">Deze lijst verwijderen</button></div>
     </section>
     <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
   </div>
@@ -215,13 +217,31 @@ const cat=r=>r.afdeling||afdeling(r.tekst);
 // Eigen afdelingen komen vóór "Overig"
 const catOrder=rows=>{const extra=[...new Set(rows.map(cat))].filter(c=>!AFDELINGEN.includes(c));return[...AFDELINGEN.slice(0,-1),...extra,"Overig"]};
 function addTo(a){const last=sorted().filter(r=>cat(r)===a).at(-1);const r=newRow("",last?.id??null,a);render();focusEnd(rowEl(r.id))}
-function move(id,v,s){
-  const r=regels.get(id);s.dataset.k="";if(!r)return;
-  if(v==="__new"){v=(prompt("Naam van de nieuwe afdeling")||"").trim().slice(0,40);if(!v){render();return}}
-  const last=sorted().filter(x=>x.id!==id&&cat(x)===v).at(-1);
-  r.afdeling=v;r.positie=(last?.positie??0)+1;render();
-  if(!local.has(id))q(sb.from("regels").update({afdeling:r.afdeling,positie:r.positie}).eq("id",id));
-  toast(`Verplaatst naar ${v}`);
+$("#newCat").onclick=()=>{const a=(prompt("Naam van de nieuwe afdeling")||"").trim().slice(0,40);if(a)addTo(a)};
+// Slepen aan de greep: de regel schuift live mee; bij loslaten bepalen buren en kopje de nieuwe plek
+let dragging=false;
+function startDrag(e,d){
+  const r=regels.get(d.dataset.id);if(!r||e.button>0)return;
+  e.preventDefault();const g=e.currentTarget,box=$("#lines");g.setPointerCapture(e.pointerId);
+  document.activeElement?.blur?.();dragging=true;d.classList.add("dragging");document.body.classList.add("dragging");
+  const onMove=ev=>{
+    const y=ev.clientY;if(y<70)scrollBy(0,-14);else if(y>innerHeight-70)scrollBy(0,14);
+    const items=[...box.querySelectorAll(":scope>.ln:not(.blank),:scope>.cat")].filter(x=>x!==d);
+    let before=items.find(x=>{const b=x.getBoundingClientRect();return y<b.top+b.height/2})||box.querySelector(".ln.blank");
+    if(before===box.querySelector(".cat"))before=before.nextElementSibling; // nooit boven het eerste kopje
+    if(before!==d&&before!==d.nextElementSibling)box.insertBefore(d,before);
+  };
+  const onUp=()=>{
+    for(const t of["pointermove","pointerup","pointercancel"])g.removeEventListener(t,t==="pointermove"?onMove:onUp);
+    dragging=false;d.classList.remove("dragging");document.body.classList.remove("dragging");
+    const buur=k=>{const x=d[k];return x?.matches(".ln:not(.blank)")?regels.get(x.dataset.id):null};
+    const prev=buur("previousElementSibling"),next=buur("nextElementSibling"),patch={};
+    patch.positie=r.positie=prev&&next?(prev.positie+next.positie)/2:prev?prev.positie+1:next?next.positie-1:1;
+    if(isBoodschappen()){let h=d.previousElementSibling;while(h&&!h.matches(".cat"))h=h.previousElementSibling;if(h)patch.afdeling=r.afdeling=h.dataset.cat}
+    render();
+    if(!local.has(r.id))q(sb.from("regels").update(patch).eq("id",r.id));
+  };
+  g.addEventListener("pointermove",onMove);g.addEventListener("pointerup",onUp);g.addEventListener("pointercancel",onUp);
 }
 
 /* ---------- Lijst ---------- */
@@ -235,20 +255,17 @@ const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
 const rowEl=id=>id?$("#lines").querySelector(`.ln[data-id="${id}"]`):null;
 function el(id){
   const d=document.createElement("div");d.className="ln"+(id?"":" blank");d.dataset.id=id||"";
-  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div><label class="mv" hidden title="Verplaats naar andere afdeling">⇅<select aria-label="Verplaats naar andere afdeling"></select></label>`;
-  const ta=d.querySelector("textarea"),sel=d.querySelector("select");
-  sel.onchange=()=>move(d.dataset.id,sel.value,sel);
+  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div><button class="grip" aria-label="Verslepen" tabindex="-1">⠿</button>`;
+  const ta=d.querySelector("textarea");
+  d.querySelector(".grip").addEventListener("pointerdown",e=>startDrag(e,d));
   ta.addEventListener("input",()=>onInput(d,ta));
   ta.addEventListener("keydown",e=>onKey(e,d,ta));
   ta.addEventListener("blur",()=>onBlur(d,ta));
   d.querySelector(".tick").onclick=()=>toggle(d.dataset.id);
   return d;
 }
-function fill(d,r,opts){
-  const ta=d.querySelector("textarea"),tick=d.querySelector(".tick"),mv=d.querySelector(".mv");
-  mv.hidden=!opts;
-  if(opts){const s=mv.querySelector("select"),c=cat(r),k=opts.join("|")+"#"+c;
-    if(s.dataset.k!==k){s.dataset.k=k;s.innerHTML=opts.map(o=>`<option${o===c?" selected":""}>${esc(o)}</option>`).join("")+'<option value="__new">+ Nieuwe afdeling…</option>'}}
+function fill(d,r){
+  const ta=d.querySelector("textarea"),tick=d.querySelector(".tick");
   if(document.activeElement!==ta&&ta.value!==r.tekst)ta.value=r.tekst;
   d.classList.toggle("done",!!r.klaar);
   tick.textContent=r.klaar?"✓":"";
@@ -258,11 +275,12 @@ function fill(d,r,opts){
 }
 // Bijwerken zonder het veld waarin iemand typt los te halen (anders verspringt de cursor)
 function render(){
-  const box=$("#lines"),rows=sorted(),opts=isBoodschappen()?catOrder(rows):null;
+  if(dragging)return;
+  const box=$("#lines"),rows=sorted(),opts=isBoodschappen();
   box.querySelectorAll(":scope>:not(.ln)").forEach(n=>n.remove());
   const existing=new Map([...box.querySelectorAll(".ln[data-id]:not([data-id=''])")].map(d=>[d.dataset.id,d]));
   let blank=box.querySelector(".ln.blank")||el("");
-  const want=rows.map(r=>{const d=existing.get(r.id)||el(r.id);fill(d,r,opts);existing.delete(r.id);return d});
+  const want=rows.map(r=>{const d=existing.get(r.id)||el(r.id);fill(d,r);existing.delete(r.id);return d});
   want.push(blank);
   for(const d of existing.values())d.remove();
   let ref=box.firstChild;
@@ -273,7 +291,8 @@ function render(){
     for(const d of box.querySelectorAll(".ln:not(.blank)")){const r=regels.get(d.dataset.id);if(!r)continue;const a=cat(r);
       if(a!==prev){const h=document.createElement("div");h.className="cat";
         h.innerHTML=`<span></span><button class="add" aria-label="Iets toevoegen aan ${esc(a)}">+</button>`;
-        h.firstChild.textContent=a;h.lastChild.onclick=()=>addTo(a);d.before(h);prev=a}}}
+        h.dataset.cat=a;h.firstChild.textContent=a;h.lastChild.onclick=()=>addTo(a);d.before(h);prev=a}}}
+  $("#newCat").hidden=!opts;
   renderCount();
 }
 function renderCount(){
