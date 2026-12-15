@@ -56,8 +56,11 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 .ln textarea:focus{border-bottom-color:var(--sky)}
 .ln.done textarea{text-decoration:line-through;color:var(--muted)}
 .ln small{color:var(--muted);font-size:13px;margin-top:-2px}
-.cat{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:14px}
+.cat{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:14px}
 .cat:first-child{margin-top:0}
+.cat .add{min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;line-height:1;border-color:var(--line);color:var(--sky)}
+.mv{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--muted);font-size:18px}
+.mv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tools button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;max-width:calc(100% - 32px);text-align:center;z-index:5}
@@ -101,7 +104,7 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
       <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
       <div class="bar"><div id="lBar" style="width:0"></div></div>
       <div class="lines" id="lines"><p class="note">Laden…</p></div>
-      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="sortCat" hidden>Sorteer op afdeling</button><button id="delList">Deze lijst verwijderen</button></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="delList">Deze lijst verwijderen</button></div>
     </section>
     <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
   </div>
@@ -207,29 +210,45 @@ const REGELS=[
 const afdeling=t=>{t=t.toLowerCase();for(const[re,a]of REGELS)if(re.test(t))return a;return"Overig"};
 // AFDELINGEN-EINDE
 const isBoodschappen=()=>/boodschap/i.test(lijsten.get(lijst)?.naam??"");
-twice($("#sortCat"),()=>{
-  const rows=sorted().filter(r=>r.tekst.trim()&&!local.has(r.id));
-  const ai=r=>AFDELINGEN.indexOf(afdeling(r.tekst));
-  rows.sort((a,b)=>ai(a)-ai(b)||a.positie-b.positie).forEach((r,i)=>r.positie=i+1);
-  render();q(sb.from("regels").upsert(rows));toast("Gesorteerd op afdeling");
-});
+// Zelf gekozen afdeling wint; anders raden we hem aan de hand van de tekst
+const cat=r=>r.afdeling||afdeling(r.tekst);
+// Eigen afdelingen komen vóór "Overig"
+const catOrder=rows=>{const extra=[...new Set(rows.map(cat))].filter(c=>!AFDELINGEN.includes(c));return[...AFDELINGEN.slice(0,-1),...extra,"Overig"]};
+function addTo(a){const last=sorted().filter(r=>cat(r)===a).at(-1);const r=newRow("",last?.id??null,a);render();focusEnd(rowEl(r.id))}
+function move(id,v,s){
+  const r=regels.get(id);s.dataset.k="";if(!r)return;
+  if(v==="__new"){v=(prompt("Naam van de nieuwe afdeling")||"").trim().slice(0,40);if(!v){render();return}}
+  const last=sorted().filter(x=>x.id!==id&&cat(x)===v).at(-1);
+  r.afdeling=v;r.positie=(last?.positie??0)+1;render();
+  if(!local.has(id))q(sb.from("regels").update({afdeling:r.afdeling,positie:r.positie}).eq("id",id));
+  toast(`Verplaatst naar ${v}`);
+}
 
 /* ---------- Lijst ---------- */
-const sorted=()=>[...regels.values()].filter(r=>r.lijst===lijst).sort((a,b)=>a.positie-b.positie);
+function sorted(){
+  const rows=[...regels.values()].filter(r=>r.lijst===lijst).sort((a,b)=>a.positie-b.positie);
+  if(!isBoodschappen())return rows;
+  const order=catOrder(rows),i=r=>order.indexOf(cat(r));
+  return rows.sort((a,b)=>i(a)-i(b)||a.positie-b.positie);
+}
 const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
 const rowEl=id=>id?$("#lines").querySelector(`.ln[data-id="${id}"]`):null;
 function el(id){
   const d=document.createElement("div");d.className="ln"+(id?"":" blank");d.dataset.id=id||"";
-  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div>`;
-  const ta=d.querySelector("textarea");
+  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div><label class="mv" hidden title="Verplaats naar andere afdeling">⇅<select aria-label="Verplaats naar andere afdeling"></select></label>`;
+  const ta=d.querySelector("textarea"),sel=d.querySelector("select");
+  sel.onchange=()=>move(d.dataset.id,sel.value,sel);
   ta.addEventListener("input",()=>onInput(d,ta));
   ta.addEventListener("keydown",e=>onKey(e,d,ta));
   ta.addEventListener("blur",()=>onBlur(d,ta));
   d.querySelector(".tick").onclick=()=>toggle(d.dataset.id);
   return d;
 }
-function fill(d,r){
-  const ta=d.querySelector("textarea"),tick=d.querySelector(".tick");
+function fill(d,r,opts){
+  const ta=d.querySelector("textarea"),tick=d.querySelector(".tick"),mv=d.querySelector(".mv");
+  mv.hidden=!opts;
+  if(opts){const s=mv.querySelector("select"),c=cat(r),k=opts.join("|")+"#"+c;
+    if(s.dataset.k!==k){s.dataset.k=k;s.innerHTML=opts.map(o=>`<option${o===c?" selected":""}>${esc(o)}</option>`).join("")+'<option value="__new">+ Nieuwe afdeling…</option>'}}
   if(document.activeElement!==ta&&ta.value!==r.tekst)ta.value=r.tekst;
   d.classList.toggle("done",!!r.klaar);
   tick.textContent=r.klaar?"✓":"";
@@ -239,21 +258,22 @@ function fill(d,r){
 }
 // Bijwerken zonder het veld waarin iemand typt los te halen (anders verspringt de cursor)
 function render(){
-  const box=$("#lines"),rows=sorted();
+  const box=$("#lines"),rows=sorted(),opts=isBoodschappen()?catOrder(rows):null;
   box.querySelectorAll(":scope>:not(.ln)").forEach(n=>n.remove());
   const existing=new Map([...box.querySelectorAll(".ln[data-id]:not([data-id=''])")].map(d=>[d.dataset.id,d]));
   let blank=box.querySelector(".ln.blank")||el("");
-  const want=rows.map(r=>{const d=existing.get(r.id)||el(r.id);fill(d,r);existing.delete(r.id);return d});
+  const want=rows.map(r=>{const d=existing.get(r.id)||el(r.id);fill(d,r,opts);existing.delete(r.id);return d});
   want.push(blank);
   for(const d of existing.values())d.remove();
   let ref=box.firstChild;
   for(const d of want){ if(d===ref)ref=ref.nextSibling; else box.insertBefore(d,ref) }
   while(ref){const n=ref.nextSibling;ref.remove();ref=n}
   // Kopje boven elke nieuwe afdeling (alleen in boodschappenlijsten)
-  if(isBoodschappen()){let prev=null;
-    for(const d of box.querySelectorAll(".ln:not(.blank)")){const r=regels.get(d.dataset.id);if(!r)continue;const a=afdeling(r.tekst);
-      if(a!==prev){const h=document.createElement("div");h.className="cat";h.textContent=a;d.before(h);prev=a}}}
-  $("#sortCat").hidden=!isBoodschappen();
+  if(opts){let prev=null;
+    for(const d of box.querySelectorAll(".ln:not(.blank)")){const r=regels.get(d.dataset.id);if(!r)continue;const a=cat(r);
+      if(a!==prev){const h=document.createElement("div");h.className="cat";
+        h.innerHTML=`<span></span><button class="add" aria-label="Iets toevoegen aan ${esc(a)}">+</button>`;
+        h.firstChild.textContent=a;h.lastChild.onclick=()=>addTo(a);d.before(h);prev=a}}}
   renderCount();
 }
 function renderCount(){
@@ -263,7 +283,9 @@ function renderCount(){
   $("#clearDone").hidden=!done;
 }
 function posAfter(id){
-  const rows=sorted(),i=id?rows.findIndex(r=>r.id===id):-1;
+  let rows=sorted();const p=id&&regels.get(id);
+  if(p&&isBoodschappen()){const c=cat(p);rows=rows.filter(r=>cat(r)===c)} // binnen dezelfde afdeling blijven
+  const i=id?rows.findIndex(r=>r.id===id):-1;
   if(i<0)return(rows.at(-1)?.positie??0)+1;
   const a=rows[i].positie,b=rows[i+1]?.positie;
   return b==null?a+1:(a+b)/2;
@@ -276,8 +298,12 @@ function saveText(id){
     else q(sb.from("regels").update({tekst:r.tekst}).eq("id",id));
   },500));
 }
-function newRow(tekst,afterId){
+function newRow(tekst,afterId,afd){
+  // Enter in een afdeling: de nieuwe lege regel blijft in die afdeling
+  const prev=afterId&&regels.get(afterId);
+  if(!afd&&!tekst.trim()&&prev&&isBoodschappen())afd=cat(prev);
   const r={id:uuid(),lijst,tekst,klaar:false,positie:posAfter(afterId),door:me.naam,afgevinkt_door:null};
+  if(afd)r.afdeling=afd;
   regels.set(r.id,r);local.add(r.id);if(tekst.trim())saveText(r.id);return r;
 }
 function focusEnd(d){const t=d?.querySelector("textarea");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
