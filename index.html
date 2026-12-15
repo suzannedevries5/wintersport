@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2a6f97">
 <title>Hirschegg 2026</title>
@@ -61,6 +61,8 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 .cat .add{min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;line-height:1;border-color:var(--line);color:var(--sky)}
 .grip{flex:none;min-width:44px;min-height:44px;padding:0;border:0;color:var(--muted);font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ln.blank .grip{visibility:hidden}
+.claim{flex:none;min-width:44px;min-height:44px;padding:0;border:0;font-size:20px;filter:grayscale(1);opacity:.35}
+.claim.claimed{filter:none;opacity:1}
 .ln.lifted{opacity:.25}
 .ghost{position:fixed;z-index:10;margin:0;background:var(--card);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.3);transform:scale(1.03);pointer-events:none;padding:0 6px}
 .dropline{height:4px;border-radius:2px;background:var(--sky);margin:2px 0}
@@ -271,13 +273,14 @@ const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
 const rowEl=id=>id?$("#lines").querySelector(`.ln[data-id="${id}"]`):null;
 function el(id){
   const d=document.createElement("div");d.className="ln"+(id?"":" blank");d.dataset.id=id||"";
-  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div><button class="grip" aria-label="Verslepen" tabindex="-1">⠿</button>`;
+  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div><button class="claim" hidden></button><button class="grip" aria-label="Verslepen" tabindex="-1">⠿</button>`;
   const ta=d.querySelector("textarea");
   d.querySelector(".grip").addEventListener("pointerdown",e=>startDrag(e,d));
   ta.addEventListener("input",()=>onInput(d,ta));
   ta.addEventListener("keydown",e=>onKey(e,d,ta));
   ta.addEventListener("blur",()=>onBlur(d,ta));
   d.querySelector(".tick").onclick=()=>toggle(d.dataset.id);
+  d.querySelector(".claim").onclick=()=>claim(d.dataset.id);
   return d;
 }
 function fill(d,r){
@@ -286,7 +289,10 @@ function fill(d,r){
   d.classList.toggle("done",!!r.klaar);
   tick.textContent=r.klaar?"✓":"";
   tick.setAttribute("aria-label",r.klaar?`${r.tekst}: afgevinkt, tik om terug te zetten`:`${r.tekst}: afvinken`);
-  d.querySelector("small").textContent=r.klaar&&r.afgevinkt_door?`ingepakt door ${r.afgevinkt_door}`:"";
+  const cl=d.querySelector(".claim");cl.hidden=groep!=="samen";
+  cl.textContent="🙋";cl.classList.toggle("claimed",!!r.neemt_mee);
+  cl.setAttribute("aria-label",r.neemt_mee?`${r.neemt_mee} neemt dit mee`:"Ik neem dit mee");
+  d.querySelector("small").textContent=[groep==="samen"&&r.neemt_mee?`${r.neemt_mee} neemt dit mee`:"",r.klaar&&r.afgevinkt_door?`ingepakt door ${r.afgevinkt_door}`:""].filter(Boolean).join(" · ");
   grow(ta);
 }
 // Bijwerken zonder het veld waarin iemand typt los te halen (anders verspringt de cursor)
@@ -391,6 +397,15 @@ function toggle(id){
   r.klaar=!r.klaar;r.afgevinkt_door=r.klaar?me.naam:null;render();
   if(local.has(id)){clearTimeout(pending.get(id));pending.delete(id);local.delete(id);q(sb.from("regels").insert(r))}
   else q(sb.from("regels").update({klaar:r.klaar,afgevinkt_door:r.afgevinkt_door}).eq("id",id));
+}
+// Samen: tik op 🙋 = jij neemt het mee; nog een keer = loslaten. Van een ander kun je het niet afpakken.
+function claim(id){
+  const r=regels.get(id);if(!r||!r.tekst.trim())return;
+  if(r.neemt_mee&&r.neemt_mee!==me.naam){toast(`${r.neemt_mee} neemt dit al mee`);return}
+  r.neemt_mee=r.neemt_mee?null:me.naam;render();
+  if(r.neemt_mee)toast("Genoteerd: jij neemt dit mee");
+  if(local.has(id)){clearTimeout(pending.get(id));pending.delete(id);local.delete(id);q(sb.from("regels").insert(r))}
+  else q(sb.from("regels").update({neemt_mee:r.neemt_mee}).eq("id",id));
 }
 twice($("#clearDone"),()=>{
   const ids=sorted().filter(r=>r.klaar).map(r=>r.id);ids.forEach(i=>{regels.delete(i);local.delete(i)});render();
