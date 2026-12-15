@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2a6f97">
+<title>Hirschegg 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f7fa,#0e1a22);--card:light-dark(#ffffff,#16252f);--ink:light-dark(#10232f,#e8f1f6);--muted:light-dark(#566b78,#9db3c0);
+--line:light-dark(#d5e1e8,#29404e);--sky:light-dark(#2a6f97,#12324a);--red:light-dark(#c8202f,#ff5a63);--redink:light-dark(#fff,#1a0b0c);--ok:light-dark(#1f7a4d,#5cc98f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0)}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--red);background:transparent;color:var(--red);font-weight:600;padding:8px 14px}
+button.on,button.main{background:var(--red);color:var(--redink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);width:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hero{background:var(--sky);color:#fff;position:relative;padding-top:env(safe-area-inset-top,0)}
+.hero svg{display:block;width:100%;height:auto}
+.hero .txt{padding-top:22px;padding-bottom:4px}
+.hero h1{font-size:clamp(34px,9vw,52px)}
+.hero p{margin:4px 0 0;font-size:17px;font-weight:600}
+.count{display:inline-block;margin-top:10px;background:var(--red);color:#fff;border-radius:999px;padding:4px 14px;font-weight:800}
+
+main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.note{color:var(--muted);margin:0;font-size:15px}
+.fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tabs button{padding:6px 4px;font-size:15px;line-height:1.15}
+.me{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.me button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline}
+
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:var(--ok);transition:width .4s}
+.lines{display:flex;flex-direction:column}
+.ln{display:flex;align-items:flex-start;gap:10px;padding:4px 0}
+.ln .tick{width:30px;height:30px;min-height:30px;flex:none;padding:0;border-radius:50%;font-size:16px;line-height:1;margin-top:5px;border-width:2px}
+.ln.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
+.ln.blank .tick{opacity:.25;pointer-events:none}
+.ln .body{flex:1;display:flex;flex-direction:column}
+.ln textarea{border:0;background:transparent;resize:none;overflow:hidden;padding:8px 0 6px;line-height:1.4;min-height:40px;width:100%;outline:none;border-bottom:1px solid var(--line)}
+.ln textarea:focus{border-bottom-color:var(--sky)}
+.ln.done textarea{text-decoration:line-through;color:var(--muted)}
+.ln small{color:var(--muted);font-size:13px;margin-top:-2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;max-width:calc(100% - 32px);text-align:center;z-index:5}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="txt wrap">
+    <h1>Hirschegg</h1>
+    <p>Kleinwalsertal · vertrek 2e kerstdag</p>
+    <span class="count" id="count"></span>
+  </div>
+  <svg viewBox="0 40 720 260" style="max-height:200px" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="610" cy="70" r="30" fill="#fff" opacity=".9"/>
+    <path d="M0 300V190l90-70 70 50 120-120 110 100 80-60 130 110 120-60v160z" fill="#cfe0ea"/>
+    <path d="M280 50l-52 52 22-6 18 16 14-20 18 12 22-12zM470 110l-34 26 18-2 14 12 12-14 22 4z" fill="#fff"/>
+    <path d="M0 300v-60l140-80 110 70 150-110 160 120 160-60v120z" fill="#fff"/>
+    <path d="M400 120l-40 30 20 2 14 14 16-16 18 6zM140 160l-30 18 16 2 12 10 14-12z" fill="#e6eef3"/>
+    <g fill="#1f4d3a"><path d="M40 300l18-46 18 46zM70 300l14-36 14 36zM610 300l20-52 20 52zM645 300l15-38 15 38zM680 300l12-30 12 30z"/></g>
+    <path d="M0 300c120-26 260-30 360-16s240 14 360-6v22z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<main class="wrap">
+  <!-- Eenmalig: naam en familie -->
+  <section class="card" id="who" hidden>
+    <h2>Wie ben jij?</h2>
+    <p class="note">Je telefoon onthoudt dit. Je hoeft geen wachtwoord in te vullen.</p>
+    <input id="wName" maxlength="30" placeholder="Je voornaam" autocomplete="given-name" aria-label="Je voornaam">
+    <div class="fams" id="wFam"></div>
+    <p class="note" id="wErr" hidden style="color:var(--red)"></p>
+  </section>
+
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="me"><span id="meTxt"></span><button id="change">Niet jij?</button></div>
+    <div class="tabs" id="tabs"></div>
+    <section class="card">
+      <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
+      <div class="bar"><div id="lBar" style="width:0"></div></div>
+      <div class="lines" id="lines"><p class="note">Laden…</p></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button></div>
+    </section>
+    <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
+  </div>
+</main>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+/* ====== INSTELLINGEN: vul deze twee waarden in ====== */
+const SUPABASE_URL = "https://inkhdftjzwclptfnhgxv.supabase.co";            // Supabase > Project Settings > Data API > Project URL
+const SUPABASE_KEY = "sb_publishable_pIY3xQTCuHiyyAqdkjZtuA_IdpFlzIJ";     // publishable key. NOOIT de secret/service_role key!
+/* ==================================================== */
+const VERTREK = "2026-12-26";
+const LIJSTEN = [
+  {id:"hulman",naam:"Hulman"},
+  {id:"de-vries",naam:"De Vries"},
+  {id:"van-staverden",naam:"Van Staverden"},
+  {id:"samen",naam:"Samen"}
+];
+const FAMILIES = LIJSTEN.filter(l=>l.id!=="samen");
+
+const $=s=>document.querySelector(s);
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
+let me=null; try{me=JSON.parse(localStorage.getItem("ws-me"))}catch{}
+let lijst=null,regels=new Map(),channel=null;
+const pending=new Map(); // id -> timer voor tekst opslaan
+const local=new Set();   // nieuwe regels die nog niet in de database staan
+
+const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)};
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const today=()=>new Date().toLocaleDateString("sv-SE");
+async function q(p){const{error}=await p;if(error){console.error(error);toast("Opslaan lukte niet. Probeer het zo nog eens.");return false}return true}
+
+/* ---------- Aftellen ---------- */
+{const n=Math.round((new Date(VERTREK+"T12:00")-new Date(today()+"T12:00"))/864e5);
+ $("#count").textContent=n>1?`Nog ${n} nachtjes slapen`:n===1?"Morgen vertrekken!":n===0?"Vandaag rijden we!":"Fijne vakantie!"}
+
+/* ---------- Wie ben jij ---------- */
+$("#wFam").innerHTML=FAMILIES.map(f=>`<button data-f="${f.id}">Familie ${f.naam}</button>`).join("");
+$("#wFam").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const naam=$("#wName").value.trim();
+  if(!naam){$("#wErr").textContent="Vul eerst je voornaam in.";$("#wErr").hidden=false;$("#wName").focus();return}
+  me={naam,fam:b.dataset.f};try{localStorage.setItem("ws-me",JSON.stringify(me))}catch{}
+  start();
+});
+$("#change").onclick=()=>{$("#wName").value=me?.naam||"";$("#app").hidden=true;$("#who").hidden=false};
+
+/* ---------- Tabs ---------- */
+function renderTabs(){
+  $("#tabs").innerHTML=LIJSTEN.map(l=>`<button data-l="${l.id}" class="${l.id===lijst?"on":""}">${l.naam}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>open(b.dataset.l));
+}
+
+/* ---------- Lijst ---------- */
+const sorted=()=>[...regels.values()].filter(r=>r.lijst===lijst).sort((a,b)=>a.positie-b.positie);
+const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
+const rowEl=id=>id?$("#lines").querySelector(`.ln[data-id="${id}"]`):null;
+function el(id){
+  const d=document.createElement("div");d.className="ln"+(id?"":" blank");d.dataset.id=id||"";
+  d.innerHTML=`<button class="tick" aria-label="Afvinken"></button><div class="body"><textarea rows="1" maxlength="200" aria-label="Regel"${id?"":' placeholder="Typ hier…"'}></textarea><small></small></div>`;
+  const ta=d.querySelector("textarea");
+  ta.addEventListener("input",()=>onInput(d,ta));
+  ta.addEventListener("keydown",e=>onKey(e,d,ta));
+  ta.addEventListener("blur",()=>onBlur(d,ta));
+  d.querySelector(".tick").onclick=()=>toggle(d.dataset.id);
+  return d;
+}
+function fill(d,r){
+  const ta=d.querySelector("textarea"),tick=d.querySelector(".tick");
+  if(document.activeElement!==ta&&ta.value!==r.tekst)ta.value=r.tekst;
+  d.classList.toggle("done",!!r.klaar);
+  tick.textContent=r.klaar?"✓":"";
+  tick.setAttribute("aria-label",r.klaar?`${r.tekst}: afgevinkt, tik om terug te zetten`:`${r.tekst}: afvinken`);
+  d.querySelector("small").textContent=r.klaar&&r.afgevinkt_door?`ingepakt door ${r.afgevinkt_door}`:"";
+  grow(ta);
+}
+// Bijwerken zonder het veld waarin iemand typt los te halen (anders verspringt de cursor)
+function render(){
+  const box=$("#lines"),rows=sorted();
+  box.querySelectorAll(":scope>:not(.ln)").forEach(n=>n.remove());
+  const existing=new Map([...box.querySelectorAll(".ln[data-id]:not([data-id=''])")].map(d=>[d.dataset.id,d]));
+  let blank=box.querySelector(".ln.blank")||el("");
+  const want=rows.map(r=>{const d=existing.get(r.id)||el(r.id);fill(d,r);existing.delete(r.id);return d});
+  want.push(blank);
+  for(const d of existing.values())d.remove();
+  let ref=box.firstChild;
+  for(const d of want){ if(d===ref)ref=ref.nextSibling; else box.insertBefore(d,ref) }
+  while(ref){const n=ref.nextSibling;ref.remove();ref=n}
+  renderCount();
+}
+function renderCount(){
+  const rows=sorted().filter(r=>r.tekst.trim()),done=rows.filter(r=>r.klaar).length;
+  $("#lCount").textContent=rows.length?`${done} van ${rows.length} afgevinkt`:"";
+  $("#lBar").style.width=rows.length?`${done/rows.length*100}%`:"0";
+  $("#clearDone").hidden=!done;
+}
+function posAfter(id){
+  const rows=sorted(),i=id?rows.findIndex(r=>r.id===id):-1;
+  if(i<0)return(rows.at(-1)?.positie??0)+1;
+  const a=rows[i].positie,b=rows[i+1]?.positie;
+  return b==null?a+1:(a+b)/2;
+}
+// Tekst pas na een halve seconde stilte opslaan; nieuwe regel pas opslaan als er tekst in staat
+function saveText(id){
+  clearTimeout(pending.get(id));
+  pending.set(id,setTimeout(()=>{pending.delete(id);const r=regels.get(id);if(!r||!r.tekst.trim())return;
+    if(local.has(id)){local.delete(id);q(sb.from("regels").insert(r))}
+    else q(sb.from("regels").update({tekst:r.tekst}).eq("id",id));
+  },500));
+}
+function newRow(tekst,afterId){
+  const r={id:uuid(),lijst,tekst,klaar:false,positie:posAfter(afterId),door:me.naam,afgevinkt_door:null};
+  regels.set(r.id,r);local.add(r.id);if(tekst.trim())saveText(r.id);return r;
+}
+function focusEnd(d){const t=d?.querySelector("textarea");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+function onInput(d,ta){
+  let id=d.dataset.id;
+  if(ta.value.includes("\n")){
+    // Enter, of plakken van meerdere regels
+    const [first,...rest]=ta.value.split("\n");const extra=rest.filter(p=>p.trim());
+    if(!id){
+      if(!first.trim()&&!extra.length){ta.value="";return}
+      id=newRow(first,null).id;d.dataset.id=id;d.classList.remove("blank");ta.placeholder="";
+    }else{regels.get(id).tekst=first;saveText(id)}
+    ta.value=first;
+    let last=id;
+    for(const p of extra)last=newRow(p.trim(),last).id;
+    if(!extra.length){
+      const isLast=sorted().at(-1)?.id===id;
+      if(!isLast)last=newRow("",id).id; // leeg regeltje direct eronder
+      render();
+      focusEnd(isLast?$("#lines .ln.blank"):rowEl(last));
+    }else{render();focusEnd(rowEl(last))}
+    return;
+  }
+  grow(ta);
+  if(!id){
+    if(!ta.value.trim())return;
+    const r=newRow(ta.value,null);d.dataset.id=r.id;d.classList.remove("blank");ta.placeholder="";
+    $("#lines").appendChild(el(""));renderCount();return;
+  }
+  const r=regels.get(id);if(r){r.tekst=ta.value;saveText(id);renderCount()}
+}
+function onKey(e,d,ta){
+  if(e.key==="Backspace"&&ta.value===""&&d.dataset.id){
+    e.preventDefault();const prev=d.previousElementSibling;remove(d.dataset.id);focusEnd(prev);
+  }
+}
+function onBlur(d,ta){
+  setTimeout(()=>{const id=d.dataset.id;
+    if(id&&regels.has(id)&&!ta.value.trim()&&document.activeElement!==ta)remove(id);
+  },150);
+}
+function remove(id){
+  clearTimeout(pending.get(id));pending.delete(id);
+  regels.delete(id);
+  if(local.has(id))local.delete(id);else q(sb.from("regels").delete().eq("id",id));
+  render();
+}
+function toggle(id){
+  const r=regels.get(id);if(!r||!r.tekst.trim())return;
+  r.klaar=!r.klaar;r.afgevinkt_door=r.klaar?me.naam:null;render();
+  if(local.has(id)){clearTimeout(pending.get(id));pending.delete(id);local.delete(id);q(sb.from("regels").insert(r))}
+  else q(sb.from("regels").update({klaar:r.klaar,afgevinkt_door:r.afgevinkt_door}).eq("id",id));
+}
+$("#clearDone").onclick=function(){
+  const b=this;if(!b.dataset.s){b.dataset.s=1;b.textContent="Zeker weten? Tik nog een keer";setTimeout(()=>{delete b.dataset.s;b.textContent="Afgevinkte regels wissen"},3000);return}
+  const ids=sorted().filter(r=>r.klaar).map(r=>r.id);ids.forEach(i=>{regels.delete(i);local.delete(i)});render();
+  q(sb.from("regels").delete().in("id",ids));
+};
+
+/* ---------- Data ---------- */
+async function load(){
+  const{data,error}=await sb.from("regels").select("*");
+  if(error){$("#lines").innerHTML='<p class="note">Laden lukte niet. Ververs de pagina.</p>';console.error(error);return}
+  const keepLocal=[...local].map(id=>regels.get(id)).filter(Boolean);
+  regels=new Map(data.map(r=>[r.id,r]));
+  for(const r of keepLocal)regels.set(r.id,r);
+  // Wat iemand nu aan het typen is, niet overschrijven
+  for(const id of pending.keys()){const d=document.querySelector(`.ln[data-id="${id}"] textarea`);if(d&&regels.has(id))regels.get(id).tekst=d.value}
+  render();
+}
+function subscribe(){
+  channel=sb.channel("regels").on("postgres_changes",{event:"*",schema:"public",table:"regels"},p=>{
+    if(p.eventType==="DELETE"){regels.delete(p.old.id)}
+    else{const r=p.new;if(pending.has(r.id))r.tekst=regels.get(r.id)?.tekst??r.tekst;regels.set(r.id,r)}
+    if(p.eventType==="DELETE"||(p.new?.lijst===lijst))render();
+  }).subscribe();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)load()});
+
+function open(id){lijst=id;try{localStorage.setItem("ws-tab",id)}catch{};const l=LIJSTEN.find(x=>x.id===id);
+  $("#lTitle").textContent=id==="samen"?"Samen (voor de groep)":`Familie ${l.naam}`;renderTabs();render()}
+function start(){
+  $("#who").hidden=true;$("#app").hidden=false;
+  const f=FAMILIES.find(x=>x.id===me.fam);
+  $("#meTxt").textContent=`Hoi ${me.naam} · familie ${f?.naam??""}`;
+  let t=null;try{t=localStorage.getItem("ws-tab")}catch{}
+  open(LIJSTEN.some(l=>l.id===t)?t:me.fam);
+  if(!channel){load();subscribe()}
+}
+if(me?.naam&&FAMILIES.some(f=>f.id===me.fam))start();else $("#who").hidden=false;
+}
+</script>
+</body>
+</html>

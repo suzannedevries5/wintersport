@@ -1,0 +1,19 @@
+# Wintersport-paklijst
+
+## Project
+Wintersport-paklijst voor de families Hulman, De Vries en Van Staverden. Reis naar Hirschegg (Kleinwalsertal, Oostenrijk), vertrek 26-12-2026.
+
+## Techniek
+- Statische site: één `index.html`, geen build-stap.
+- Hosting: Netlify, auto-deploy bij push naar `main`. Deployen = committen en pushen naar `main`.
+- Login: geen wachtwoord. Gebruiker vult één keer voornaam + familie in, opgeslagen in localStorage (sleutel `ws-me`).
+- Data: Supabase (EU), één tabel `public.regels` (id, lijst, tekst, klaar, positie, door, afgevinkt_door, created_at). `lijst` is `'hulman' | 'de-vries' | 'van-staverden' | 'samen'`. RLS staat open voor anon (iedereen met de link mag lezen/schrijven). Realtime staat aan.
+- Lijstjes werken als een lopende notitie: typen, Enter = nieuwe regel, lege regel verdwijnt, afvinken toont "ingepakt door <naam>".
+- Schemawijziging? Voeg een nieuw genummerd `.sql`-bestand toe in `/migrations` en zeg erbij dat het in de Supabase SQL Editor gerund moet worden.
+
+## Regels
+- Nooit een secret- of service_role-key in de code (alleen de publishable key).
+- Alle tekst in de site in het Nederlands, aanspreekvorm "je".
+- Mobiel eerst: knoppen minimaal 44px. Werkt op iPhone (Safari) én Android (Chrome).
+- Commitberichten in het Nederlands, kort.
+- Na elke wijziging: syntax-check van het script (`node --check` op het script uit index.html), daarna push.
