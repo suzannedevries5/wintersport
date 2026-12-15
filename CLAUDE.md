@@ -5,7 +5,7 @@ Wintersport-paklijst voor de families Hulman, De Vries en Van Staverden. Reis na
 
 ## Techniek
 - Statische site: één `index.html`, geen build-stap.
-- Hosting: Netlify, auto-deploy bij push naar `main`. Deployen = committen en pushen naar `main`.
+- Hosting: GitHub Pages (openbare repo suzannedevries5/wintersport, branch `main`, root), live op https://suzannedevries5.github.io/wintersport/. Deployen = committen en pushen naar `main` (live na ~1 min).
 - Login: geen wachtwoord. Gebruiker vult één keer voornaam + familie in, opgeslagen in localStorage (sleutel `ws-me`).
 - Data: Supabase (EU), één tabel `public.regels` (id, lijst, tekst, klaar, positie, door, afgevinkt_door, created_at). `lijst` is `'hulman' | 'de-vries' | 'van-staverden' | 'samen'`. RLS staat open voor anon (iedereen met de link mag lezen/schrijven). Realtime staat aan.
 - Lijstjes werken als een lopende notitie: typen, Enter = nieuwe regel, lege regel verdwijnt, afvinken toont "ingepakt door <naam>".
