@@ -56,6 +56,8 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 .ln textarea:focus{border-bottom-color:var(--sky)}
 .ln.done textarea{text-decoration:line-through;color:var(--muted)}
 .ln small{color:var(--muted);font-size:13px;margin-top:-2px}
+.cat{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:14px}
+.cat:first-child{margin-top:0}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tools button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;max-width:calc(100% - 32px);text-align:center;z-index:5}
@@ -99,7 +101,7 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
       <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
       <div class="bar"><div id="lBar" style="width:0"></div></div>
       <div class="lines" id="lines"><p class="note">Laden…</p></div>
-      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="delList">Deze lijst verwijderen</button></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="sortCat" hidden>Sorteer op afdeling</button><button id="delList">Deze lijst verwijderen</button></div>
     </section>
     <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
   </div>
@@ -185,6 +187,33 @@ twice($("#delList"),()=>{
   q(sb.from("lijsten").delete().eq("id",id));
 });
 
+/* ---------- Afdelingen (boodschappenlijsten) ---------- */
+// AFDELINGEN-START
+// Volgorde = looproute in de supermarkt. Eerste woord dat past wint, dus specifiek vóór algemeen.
+const AFDELINGEN=["Groente & fruit","Brood & ontbijt","Vlees & vis","Kaas & vleeswaren","Zuivel & eieren","Pasta, sauzen & kruiden","Koffie & thee","Snoep & koek","Dranken","Diepvries","Huishouden","Overig"];
+const REGELS=[
+  [/ontbijtkoek|beschuit|rijstwafel|cracker|hagel|chocopasta|pindakaas|jam\b|honing|muesli|cornflakes|havermout|croissant|brood/,"Brood & ontbijt"],
+  [/saus|ketchup|mayo|mosterd|kroepoek|\bolie|azijn|kruiden(?!boter)|zout|peper|bouillon|macaroni|spaghetti|pasta|rijst\b|noodle|mie\b/,"Pasta, sauzen & kruiden"],
+  [/hammetje|gourmet|slager|vlees|gehakt|\bkip|worst|spek|biefstuk|schnitzel|hamburger|\bvis\b|zalm|garnaal/,"Vlees & vis"],
+  [/kaas|\bham\b|pat[eé]|salami|rookvlees|smeerworst/,"Kaas & vleeswaren"],
+  [/melk|kwark|yoghurt|\bvla\b|boter|room|\beieren\b|\bei\b|optimel|chocomel/,"Zuivel & eieren"],
+  [/koffie|\bthee|suiker|cup-?a-?soup/,"Koffie & thee"],
+  [/koek|snoep|drop|chips|chocola|nootjes|borrel|toast/,"Snoep & koek"],
+  [/cola|ranja|limonade|aanmaak|\bsap\b|water|bier|wijn|fris|tonic/,"Dranken"],
+  [/diepvries|\bijs\b|friet|patat|pizza|kroket|bitterbal/,"Diepvries"],
+  [/vuilnis|folie|vaatwas|afwas|servet|keukenrol|tissue|toiletpapier|\bwc\b|zeep|spons|schoonmaak|batterij|aansteker|kaars|tandpasta|shampoo/,"Huishouden"],
+  [/sla\b|tomaat|tomaten|komkommer|paprika|\bui\b|uien|knoflook|aardappel|appel|banaan|bananen|sinaasappel|mandarijn|druif|druiven|fruit|groente|wortel|champignon|avocado|citroen|prei|broccoli|spinazie/,"Groente & fruit"],
+];
+const afdeling=t=>{t=t.toLowerCase();for(const[re,a]of REGELS)if(re.test(t))return a;return"Overig"};
+// AFDELINGEN-EINDE
+const isBoodschappen=()=>/boodschap/i.test(lijsten.get(lijst)?.naam??"");
+twice($("#sortCat"),()=>{
+  const rows=sorted().filter(r=>r.tekst.trim()&&!local.has(r.id));
+  const ai=r=>AFDELINGEN.indexOf(afdeling(r.tekst));
+  rows.sort((a,b)=>ai(a)-ai(b)||a.positie-b.positie).forEach((r,i)=>r.positie=i+1);
+  render();q(sb.from("regels").upsert(rows));toast("Gesorteerd op afdeling");
+});
+
 /* ---------- Lijst ---------- */
 const sorted=()=>[...regels.values()].filter(r=>r.lijst===lijst).sort((a,b)=>a.positie-b.positie);
 const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
@@ -220,6 +249,11 @@ function render(){
   let ref=box.firstChild;
   for(const d of want){ if(d===ref)ref=ref.nextSibling; else box.insertBefore(d,ref) }
   while(ref){const n=ref.nextSibling;ref.remove();ref=n}
+  // Kopje boven elke nieuwe afdeling (alleen in boodschappenlijsten)
+  if(isBoodschappen()){let prev=null;
+    for(const d of box.querySelectorAll(".ln:not(.blank)")){const r=regels.get(d.dataset.id);if(!r)continue;const a=afdeling(r.tekst);
+      if(a!==prev){const h=document.createElement("div");h.className="cat";h.textContent=a;d.before(h);prev=a}}}
+  $("#sortCat").hidden=!isBoodschappen();
   renderCount();
 }
 function renderCount(){
