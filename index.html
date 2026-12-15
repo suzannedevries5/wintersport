@@ -37,6 +37,9 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 .fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tabs button{padding:6px 4px;font-size:15px;line-height:1.15}
+.lists{display:flex;gap:6px;flex-wrap:wrap}
+.lists button{font-size:15px;padding:6px 12px;border-color:var(--sky);color:var(--ink)}
+.lists button.on{background:var(--sky);color:#fff}
 .me{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .me button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline}
 
@@ -90,11 +93,13 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
   <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
     <div class="me"><span id="meTxt"></span><button id="change">Niet jij?</button></div>
     <div class="tabs" id="tabs"></div>
-    <section class="card">
+    <div class="lists" id="lists"></div>
+    <p class="note" id="noList" hidden>Hier is nog geen lijst. Maak er een met + Nieuwe lijst.</p>
+    <section class="card" id="card">
       <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
       <div class="bar"><div id="lBar" style="width:0"></div></div>
       <div class="lines" id="lines"><p class="note">Laden…</p></div>
-      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="delList">Deze lijst verwijderen</button></div>
     </section>
     <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
   </div>
@@ -109,18 +114,19 @@ const SUPABASE_URL = "https://inkhdftjzwclptfnhgxv.supabase.co";            // S
 const SUPABASE_KEY = "sb_publishable_pIY3xQTCuHiyyAqdkjZtuA_IdpFlzIJ";     // publishable key. NOOIT de secret/service_role key!
 /* ==================================================== */
 const VERTREK = "2026-12-26";
-const LIJSTEN = [
+const GROEPEN = [
   {id:"hulman",naam:"Hulman"},
   {id:"de-vries",naam:"De Vries"},
   {id:"van-staverden",naam:"Van Staverden"},
   {id:"samen",naam:"Samen"}
 ];
-const FAMILIES = LIJSTEN.filter(l=>l.id!=="samen");
+const FAMILIES = GROEPEN.filter(g=>g.id!=="samen");
 
 const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
 let me=null; try{me=JSON.parse(localStorage.getItem("ws-me"))}catch{}
-let lijst=null,regels=new Map(),channel=null;
+let groep=null,lijst=null,lijsten=new Map(),regels=new Map(),channel=null;
 const pending=new Map(); // id -> timer voor tekst opslaan
 const local=new Set();   // nieuwe regels die nog niet in de database staan
 
@@ -145,9 +151,39 @@ $("#change").onclick=()=>{$("#wName").value=me?.naam||"";$("#app").hidden=true;$
 
 /* ---------- Tabs ---------- */
 function renderTabs(){
-  $("#tabs").innerHTML=LIJSTEN.map(l=>`<button data-l="${l.id}" class="${l.id===lijst?"on":""}">${l.naam}</button>`).join("");
-  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>open(b.dataset.l));
+  $("#tabs").innerHTML=GROEPEN.map(g=>`<button data-g="${g.id}" class="${g.id===groep?"on":""}">${g.naam}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>open(b.dataset.g));
 }
+/* ---------- Lijsten binnen een tab ---------- */
+const groepLijsten=()=>[...lijsten.values()].filter(l=>l.groep===groep).sort((a,b)=>a.positie-b.positie);
+function renderLists(){
+  const ls=groepLijsten();
+  if(!ls.some(l=>l.id===lijst)){let s=null;try{s=localStorage.getItem("ws-lijst-"+groep)}catch{}
+    lijst=ls.some(l=>l.id===s)?s:ls[0]?.id??null}
+  $("#lists").innerHTML=ls.map(l=>`<button data-id="${esc(l.id)}" class="${l.id===lijst?"on":""}">${esc(l.naam)}</button>`).join("")+`<button id="newList">+ Nieuwe lijst</button>`;
+  $("#lists").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>openList(b.dataset.id));
+  $("#newList").onclick=newList;
+  $("#card").hidden=!lijst;$("#noList").hidden=!!lijst||!lijsten.size;
+  $("#lTitle").textContent=lijsten.get(lijst)?.naam??"";
+}
+function openList(id){lijst=id;try{localStorage.setItem("ws-lijst-"+groep,id)}catch{};renderLists();render()}
+async function newList(){
+  const naam=(prompt("Naam van de nieuwe lijst, bijvoorbeeld Boodschappen")||"").trim().slice(0,40);
+  if(!naam)return;
+  const l={id:uuid(),groep,naam,positie:(groepLijsten().at(-1)?.positie??0)+1,door:me.naam};
+  lijsten.set(l.id,l);openList(l.id);
+  if(!await q(sb.from("lijsten").insert(l))){lijsten.delete(l.id);renderLists();render()}
+}
+// Knop die je twee keer moet tikken (bescherming tegen per ongeluk wissen)
+function twice(b,fn){const label=b.textContent;b.onclick=()=>{
+  if(!b.dataset.s){b.dataset.s=1;b.textContent="Zeker weten? Tik nog een keer";setTimeout(()=>{delete b.dataset.s;b.textContent=label},3000);return}
+  delete b.dataset.s;b.textContent=label;fn()}}
+twice($("#delList"),()=>{
+  const id=lijst;if(!id)return;
+  lijsten.delete(id);for(const r of regels.values())if(r.lijst===id){regels.delete(r.id);local.delete(r.id)}
+  lijst=null;renderLists();render();
+  q(sb.from("lijsten").delete().eq("id",id));
+});
 
 /* ---------- Lijst ---------- */
 const sorted=()=>[...regels.values()].filter(r=>r.lijst===lijst).sort((a,b)=>a.positie-b.positie);
@@ -261,25 +297,30 @@ function toggle(id){
   if(local.has(id)){clearTimeout(pending.get(id));pending.delete(id);local.delete(id);q(sb.from("regels").insert(r))}
   else q(sb.from("regels").update({klaar:r.klaar,afgevinkt_door:r.afgevinkt_door}).eq("id",id));
 }
-$("#clearDone").onclick=function(){
-  const b=this;if(!b.dataset.s){b.dataset.s=1;b.textContent="Zeker weten? Tik nog een keer";setTimeout(()=>{delete b.dataset.s;b.textContent="Afgevinkte regels wissen"},3000);return}
+twice($("#clearDone"),()=>{
   const ids=sorted().filter(r=>r.klaar).map(r=>r.id);ids.forEach(i=>{regels.delete(i);local.delete(i)});render();
   q(sb.from("regels").delete().in("id",ids));
-};
+});
 
 /* ---------- Data ---------- */
 async function load(){
-  const{data,error}=await sb.from("regels").select("*");
+  const[a,b]=await Promise.all([sb.from("lijsten").select("*"),sb.from("regels").select("*")]);
+  const error=a.error||b.error,data=b.data;
   if(error){$("#lines").innerHTML='<p class="note">Laden lukte niet. Ververs de pagina.</p>';console.error(error);return}
+  lijsten=new Map(a.data.map(l=>[l.id,l]));
   const keepLocal=[...local].map(id=>regels.get(id)).filter(Boolean);
   regels=new Map(data.map(r=>[r.id,r]));
   for(const r of keepLocal)regels.set(r.id,r);
   // Wat iemand nu aan het typen is, niet overschrijven
   for(const id of pending.keys()){const d=document.querySelector(`.ln[data-id="${id}"] textarea`);if(d&&regels.has(id))regels.get(id).tekst=d.value}
-  render();
+  renderLists();render();
 }
 function subscribe(){
-  channel=sb.channel("regels").on("postgres_changes",{event:"*",schema:"public",table:"regels"},p=>{
+  channel=sb.channel("regels").on("postgres_changes",{event:"*",schema:"public",table:"lijsten"},p=>{
+    if(p.eventType==="DELETE"){lijsten.delete(p.old.id);for(const r of regels.values())if(r.lijst===p.old.id)regels.delete(r.id)}
+    else lijsten.set(p.new.id,p.new);
+    renderLists();render();
+  }).on("postgres_changes",{event:"*",schema:"public",table:"regels"},p=>{
     if(p.eventType==="DELETE"){regels.delete(p.old.id)}
     else{const r=p.new;if(pending.has(r.id))r.tekst=regels.get(r.id)?.tekst??r.tekst;regels.set(r.id,r)}
     if(p.eventType==="DELETE"||(p.new?.lijst===lijst))render();
@@ -287,14 +328,13 @@ function subscribe(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)load()});
 
-function open(id){lijst=id;try{localStorage.setItem("ws-tab",id)}catch{};const l=LIJSTEN.find(x=>x.id===id);
-  $("#lTitle").textContent=id==="samen"?"Samen (voor de groep)":`Familie ${l.naam}`;renderTabs();render()}
+function open(id){groep=id;lijst=null;try{localStorage.setItem("ws-tab",id)}catch{};renderTabs();renderLists();render()}
 function start(){
   $("#who").hidden=true;$("#app").hidden=false;
   const f=FAMILIES.find(x=>x.id===me.fam);
   $("#meTxt").textContent=`Hoi ${me.naam} · familie ${f?.naam??""}`;
   let t=null;try{t=localStorage.getItem("ws-tab")}catch{}
-  open(LIJSTEN.some(l=>l.id===t)?t:me.fam);
+  open(GROEPEN.some(g=>g.id===t)?t:me.fam);
   if(!channel){load();subscribe()}
 }
 if(me?.naam&&FAMILIES.some(f=>f.id===me.fam))start();else $("#who").hidden=false;
