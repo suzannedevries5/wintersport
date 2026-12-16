@@ -69,6 +69,17 @@ main{display:flex;flex-direction:column;gap:16px;padding-block:8px 64px}
 body.dragging{user-select:none;-webkit-user-select:none}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tools button{border:0;min-height:36px;padding:4px 6px;font-weight:400;text-decoration:underline;color:var(--muted)}
+#printOut{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;color:#000}
+  body>*:not(#printOut){display:none!important}
+  #printOut{display:block!important;font:11pt/1.3 Archivo,system-ui,sans-serif}
+  #printOut h1{font-size:18pt;margin:0 0 8pt}
+  #printOut ul{list-style:none;padding:0;margin:0;column-gap:24pt}
+  #printOut li{break-inside:avoid;padding:1pt 0}
+  #printOut .c{font-weight:800;text-transform:uppercase;font-size:9pt;margin-top:6pt;break-after:avoid}
+}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;max-width:calc(100% - 32px);text-align:center;z-index:5}
 </style>
 </head>
@@ -110,11 +121,12 @@ body.dragging{user-select:none;-webkit-user-select:none}
       <div class="head"><h2 id="lTitle"></h2><span class="note" id="lCount"></span></div>
       <div class="bar"><div id="lBar" style="width:0"></div></div>
       <div class="lines" id="lines"><p class="note">Laden…</p></div>
-      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="newCat" hidden>+ Nieuwe afdeling</button><button id="delList">Deze lijst verwijderen</button></div>
+      <div class="tools"><button id="clearDone">Afgevinkte regels wissen</button><button id="newCat" hidden>+ Nieuwe afdeling</button><button id="printBtn">Printen / PDF</button><button id="delList">Deze lijst verwijderen</button></div>
     </section>
     <p class="note">Typ gewoon. Met Enter begin je een nieuwe regel. Een lege regel verdwijnt vanzelf.</p>
   </div>
 </main>
+<div id="printOut"></div>
 <div id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -407,6 +419,15 @@ function claim(id){
   if(local.has(id)){clearTimeout(pending.get(id));pending.delete(id);local.delete(id);q(sb.from("regels").insert(r))}
   else q(sb.from("regels").update({neemt_mee:r.neemt_mee}).eq("id",id));
 }
+// Printen: compacte versie van deze lijst in kolommen, zodat hij op 1 A4 past. In het printvenster kun je ook "Opslaan als PDF" kiezen.
+$("#printBtn").onclick=()=>{
+  const rows=sorted().filter(r=>r.tekst.trim()),b=isBoodschappen(),n=rows.length;let prev=null;
+  const li=rows.map(r=>{let h="";if(b&&cat(r)!==prev){prev=cat(r);h=`<li class="c">${esc(prev)}</li>`}
+    return h+`<li>${r.klaar?"☑":"☐"} ${esc(r.tekst)}${groep==="samen"&&r.neemt_mee?` <i>(${esc(r.neemt_mee)})</i>`:""}</li>`}).join("");
+  const g=GROEPEN.find(x=>x.id===groep)?.naam??"";
+  $("#printOut").innerHTML=`<h1>${esc(g)} · ${esc(lijsten.get(lijst)?.naam??"")}</h1><ul style="columns:${n>40?3:2};font-size:${n>100?"9pt":"11pt"}">${li}</ul>`;
+  print();
+};
 twice($("#clearDone"),()=>{
   const ids=sorted().filter(r=>r.klaar).map(r=>r.id);ids.forEach(i=>{regels.delete(i);local.delete(i)});render();
   q(sb.from("regels").delete().in("id",ids));
